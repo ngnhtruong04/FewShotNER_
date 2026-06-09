@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhận Diện Thực Thể - Few-Shot NER</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            margin-top: 20px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .tokens-section {
+            margin-bottom: 20px;
+        }
+        
+        .tokens-section h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+        
+        .token-item {
+            display: inline-block;
+            margin: 6px;
+            padding: 8px 12px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            font-size: 13px;
+            position: relative;
+        }
+        
+        .token-item span {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 11px;
+            color: #666;
+        }
+        
+        .label-PERSON { background: #FFE5E5; border-left: 4px solid #FF6B6B; }
+        .label-LOCATION { background: #E5F0FF; border-left: 4px solid #4ECDC4; }
+        .label-ORGANIZATION { background: #FFF3E5; border-left: 4px solid #FFA500; }
+        .label-OTHER { background: #F0E5FF; border-left: 4px solid #9B59B6; }
+        .label-O { background: #f0f0f0; border-left: 4px solid #999; }
+        .label-BUILDING { background: #E8F5E9; border-left: 4px solid #43A047;  background-color: #43A047;}
+        
+        .entities-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+        
+        .entity-item {
+            background: #f9f9f9;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .entity-text {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .entity-label {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .label-PERSON { background-color: #FF6B6B; }
+        .label-LOCATION { background-color: #4ECDC4; }
+        .label-ORGANIZATION { background-color: #FFA500; }
+        .label-OTHER { background-color: #9B59B6; }
+        
+        .error {
+            background: #FFE5E5;
+            color: #FF6B6B;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Nhận Diện Thực Thể (NER)</h1>
+        
+        <div class="input-group">
+            <label for="text-input">Nhập văn bản:</label>
+            <textarea id="text-input" placeholder="Ví dụ: Barack Obama visited New York and Microsoft headquarters." autofocus></textarea>
+        </div>
+        
+        <button onclick="predict()">🚀 Dự Đoán</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Đang xử lý...</p>
+        </div>
+        
+        <div class="error" id="lang-warning" style="display:none; background:#fff7e6; color:#9a6700;"></div>
+        <div class="error" id="lang-warning" style="display:none; background:#fff7e6; color:#9a6700;"></div>
+        <div class="error" id="error"></div>
+        
+        <div class="results" id="results">
+            <div class="tokens-section">
+                <h3>📝 Từ và Nhãn</h3>
+                <div id="tokens-container"></div>
+            </div>
+            
+            <div class="entities-section">
+                <h3>✨ Các Thực Thể Được Nhận Diện</h3>
+                <div id="entities-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+    function looksVietnamese(text) {
+        return /[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(text);
+    }
+
+    function cleanToken(token) {
+        return token.replace(/^Ġ/, "").trim();
+    }
+
+    async function predict() {
+        const text = document.getElementById("text-input").value.trim();
+        const langWarning = document.getElementById("lang-warning");
+
+        if (!text) {
+            showError("Vui lòng nhập văn bản.");
+            return;
+        }
+
+        clearResults();
+
+        if (looksVietnamese(text)) {
+            langWarning.textContent = "Lưu ý: Model hiện được train chủ yếu trên tiếng Anh, nên kết quả cho tiếng Việt có thể không chính xác.";
+            langWarning.style.display = "block";
+        }
+
+        showLoading(true);
+
+        try {
+            const response = await fetch(`${API_URL}/predict`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text })
+});
+
+const contentType = response.headers.get("content-type") || "";
+if (!response.ok) {
+    throw new Error("API lỗi, mã: " + response.status);
+}
+if (!contentType.includes("application/json")) {
+    const raw = await response.text();
+    throw new Error("Phản hồi không phải JSON. Có thể đang gọi nhầm server. 100 ký tự đầu: " + raw.slice(0, 100));
+}
+
+const data = await response.json();
+displayResults(data);
+
+        } catch (error) {
+            showError("Lỗi: " + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function displayResults(data) {
+        const tokensContainer = document.getElementById("tokens-container");
+        data.tokens.forEach((token, idx) => {
+            const label = data.labels[idx];
+            const div = document.createElement("div");
+            div.className = `token-item label-${label}`;
+            div.innerHTML = `${cleanToken(token)}<br><span>${label}</span>`;
+            tokensContainer.appendChild(div);
+        });
+
+        const entitiesContainer = document.getElementById("entities-container");
+        if (!data.entities || data.entities.length === 0) {
+            entitiesContainer.innerHTML = "<p style='color:#999;'>Không tìm thấy thực thể.</p>";
+        } else {
+            data.entities.forEach(entity => {
+                const div = document.createElement("div");
+                div.className = "entity-item";
+                div.innerHTML = `
+                    <span class="entity-text">${entity.text}</span>
+                    <span class="entity-label label-${entity.label}">${entity.label}</span>
+                `;
+                entitiesContainer.appendChild(div);
+            });
+        }
+
+        document.getElementById("results").style.display = "block";
+    }
+
+    function showLoading(show) {
+        document.getElementById("loading").style.display = show ? "block" : "none";
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById("error");
+        errorDiv.textContent = message;
+        errorDiv.style.display = "block";
+    }
+
+    function clearResults() {
+        document.getElementById("results").style.display = "none";
+        document.getElementById("error").style.display = "none";
+        document.getElementById("lang-warning").style.display = "none";
+        document.getElementById("tokens-container").innerHTML = "";
+        document.getElementById("entities-container").innerHTML = "";
+    }
+
+    document.getElementById("text-input").addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.key === "Enter") {
+            predict();
+        }
+    });
+</script>
+</body>
+</html>

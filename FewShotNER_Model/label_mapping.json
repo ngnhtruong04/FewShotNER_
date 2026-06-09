@@ -1,0 +1,42 @@
+{
+  "label2id": {
+    "O": 0,
+    "B-organization": 1,
+    "I-organization": 2,
+    "B-location": 3,
+    "I-location": 4,
+    "B-person": 5,
+    "I-person": 6,
+    "B-other": 7,
+    "I-other": 8,
+    "B-building": 9,
+    "I-building": 10
+  },
+  "id2label": {
+    "0": "O",
+    "1": "B-organization",
+    "2": "I-organization",
+    "3": "B-location",
+    "4": "I-location",
+    "5": "B-person",
+    "6": "I-person",
+    "7": "B-other",
+    "8": "I-other",
+    "9": "B-building",
+    "10": "I-building"
+  },
+  "label_list": [
+    "O",
+    "B-organization",
+    "I-organization",
+    "B-location",
+    "I-location",
+    "B-person",
+    "I-person",
+    "B-other",
+    "I-other",
+    "B-building",
+    "I-building"
+  ],
+  "selected_classes": []
+}
